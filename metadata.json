@@ -1,0 +1,5 @@
+{
+  "name": "StreamJSON Explorer (Gemini 2.5 Flash)",
+  "description": "Real-time streaming JSON parsing using Gemini 2.5 Flash with complex structured output.",
+  "requestFramePermissions": []
+}
