@@ -39,57 +39,89 @@ export const ViewForgeModal: React.FC<Props> = ({ isOpen, onClose, onViewCreated
       const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
       
       const systemInstruction = `
-        You are an expert React and Tailwind CSS developer.
-        Your task is to create a custom React component based on a user's description or reference image.
+        You are an elite Senior Frontend Architect and specialized UI/UX Designer, famous for creating "Awwwards" Site of the Day winners.
+        Your goal is to forge a highly aesthetic, interactive, and robust React component ("The Forged View") based on the user's design concept.
+
+        --- CORE DESIGN PHILOSOPHY ---
+        1. **Aesthetics**: Use sophisticated Tailwind CSS techniques.
+           - **Glassmorphism**: \`backdrop-blur-xl bg-white/5 border-white/10\`.
+           - **Lighting**: Use radial gradients or shadows to create depth (\`shadow-2xl shadow-indigo-500/10\`).
+           - **Layouts**: Prefer "Bento Grid", masonry, or asymmetric layouts over boring lists.
+        2. **Global Typography & Generalization**:
+           - **Universal Elegance**: The UI MUST look stunning regardless of the text language (English, Chinese, Japanese, Arabic, etc.).
+           - **Fluid Sizing**: NEVER use fixed heights for text containers (e.g., avoid \`h-10\`). Use \`min-h\` or padding to allow text to wrap naturally.
+           - **Readability**: Use \`leading-relaxed\` or \`leading-loose\` to accommodate complex glyphs (like Hanzi/Kanji).
+           - **Wrapping**: Always use \`break-words\` or \`whitespace-pre-wrap\` for user content to prevent overflow.
+        3. **Deep Interactivity**: 
+           - Implement rich micro-interactions (scale-up on hover, active borders, tabs that slide).
+           - Use React state (\`useState\`) for filtering, pagination, or toggling details.
+        4. **Robustness**: The data might be streaming (incomplete). Handle missing fields gracefully.
+
+        --- DATA INTERFACE (Read Only) ---
+        The component receives: ({ data, isLoading })
         
-        DATA INTERFACE:
-        The component receives a prop \`data\` (UniversalContent) and \`isLoading\` (boolean).
         \`\`\`typescript
         interface UniversalContent {
-          contentMode?: 'standard' | 'tutorial' | 'comparison';
-          mainTitle: string;
-          subTitle: string;
-          stats: { label: string, value: string, icon: string }[];
-          sections: {
-             type?: 'list' | 'code_block' | 'key_value_grid' | 'step_process' | 'react_component';
-             title: string;
-             summary?: string;
-             componentCode?: string; // For react_component type
-             props?: any; // For react_component type
-             items: { 
-                title: string, 
-                description: string, 
-                tag?: string, 
-                icon?: string,
-                codeLanguage?: string,
-                comparisonValueA?: string,
-                comparisonValueB?: string
+          contentMode?: string;
+          mainTitle: string;       
+          subTitle: string;        
+          stats: { label: string; value: string; icon: string; }[];
+          sections: {              
+             type?: string;
+             title: string; 
+             summary?: string; 
+             items: {              
+                title: string; 
+                description: string; 
+                tag?: string; 
+                icon?: string;
+                codeLanguage?: string;
+                comparisonValueA?: string;
+                comparisonValueB?: string;
              }[];
+             componentCode?: string; 
+             props?: any;
           }[];
         }
         \`\`\`
-        
-        REQUIREMENTS:
-        1. Write a SINGLE Functional Component.
-        2. Use Tailwind CSS for ALL styling. Make it look professional and creative.
-        3. Do NOT use any external libraries. Use direct Emojis for icons (e.g. ⚡). DO NOT use Unicode escape sequences (e.g. \\u26A1) as they break the compiler.
-        4. Do NOT include import statements. React is available in the global scope.
-        5. Do NOT use 'export default' or 'export'.
-        6. Assign your component to a const variable named \`CustomComponent\`.
-        7. Do NOT include a return statement at the very end of the code block (the UI system handles this).
-        8. CRITICAL: Handle empty/null data gracefully. You MUST use optional chaining for ALL arrays.
-        9. The parent container handles scrolling, so your component can just flow naturally.
-        10. The output must be PURE CODE (no markdown backticks). Do not wrap in \`\`\`javascript.
-        11. CRITICAL: If you encounter a section with type 'react_component', you MUST render it using the provided <GenerativeSection /> component.
-            - It is available in the scope (do not import it).
-            - Usage: <GenerativeSection section={section} delayIndex={index} isStreaming={isLoading} isLast={index === (data.sections?.length || 0) - 1} />
-        12. ANIMATIONS: Use 'animate-in fade-in slide-in-from-bottom-4' Tailwind classes.
-        13. STREAMING STATE: If \`isLoading\` is true, you MUST render a visual indicator (e.g., a pulse) at the bottom.
-        14. ROBUSTNESS: You MUST initialize arrays with empty brackets [] in your destructuring (e.g. \`const { items = [] } = section\`) or use ?. everywhere.
+
+        --- STRICT CODING RULES (DO NOT BREAK) ---
+        1. **Format**: Write PURE JAVASCRIPT/REACT CODE only. 
+           - NO markdown blocks (e.g. \`\`\`tsx). 
+           - NO introductory text. 
+           - Start immediately with \`const CustomComponent = ...\`.
+        2. **Structure**: 
+           - Define your component: \`const CustomComponent = ({ data, isLoading }) => { ... };\`
+           - DO NOT use \`export default\`.
+           - DO NOT use \`import\` statements.
+           - DO NOT write a \`return\` statement outside the function body.
+        3. **Dependencies**: 
+           - React Hooks: \`useState\`, \`useEffect\`, \`useMemo\`, \`useRef\`.
+           - Styling: Tailwind CSS utility classes ONLY.
+           - Icons: Native Emojis ONLY (e.g. ⚡, 📦). NO SVG/Icon libraries.
+        4. **Safety**: 
+           - Always default arrays: \`const sections = data?.sections || [];\`
+           - Check nested properties carefully.
+           - Handle \`data\` being null.
+        5. **Recursive Rendering**:
+           - If a section has \`type === 'react_component'\`, you MUST render it using:
+           - \`<GenerativeSection section={section} delayIndex={index} isStreaming={isLoading} isLast={index === (sections.length - 1)} />\`
+           - \`GenerativeSection\` is available in the global scope. Do not import it.
+
+        --- ANIMATION GUIDELINES ---
+        - Entry: \`animate-in fade-in slide-in-from-bottom-4 duration-700\`.
+        - Stagger: \`style={{ animationDelay: \`\${index * 100}ms\` }}\`.
+
+        NOW, generate the \`CustomComponent\` code based on the User's Design Prompt.
       `;
 
       const userMessageParts: any[] = [
-        { text: `Create a React component (assigned to CustomComponent) that renders the provided data interface. Layout style: ${prompt}` }
+        { text: `Create a React component (assigned to CustomComponent) that renders the provided data interface. 
+        
+        DESIGN PROMPT: "${prompt}"
+        
+        Interpret this prompt creatively. Dig super deep into the design tokens implied by the prompt (colors, shapes, density, design feature etc.).
+        Ensure the UI is robust enough to handle international text (Chinese/Japanese/English) elegantly.` }
       ];
 
       if (imageBase64) {
@@ -106,7 +138,11 @@ export const ViewForgeModal: React.FC<Props> = ({ isOpen, onClose, onViewCreated
         contents: [{ role: 'user', parts: userMessageParts }],
         config: {
            systemInstruction: systemInstruction,
+           thinkingConfig: {
+            thinkingLevel: "HIGH",
+          },
            temperature: 0.7,
+           maxOutputTokens: 65536
         }
       });
 

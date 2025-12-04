@@ -7,6 +7,8 @@ import { ViewForgeModal } from './components/ViewForgeModal';
 import { parsePartialJson } from './utils/jsonFixer';
 import { UniversalContent, ViewMode, CustomView } from './types';
 
+const CUSTOM_VIEWS_STORAGE_KEY = 'zparse.customViews';
+
 export default function App() {
   const [isStreaming, setIsStreaming] = useState(false);
   const [rawData, setRawData] = useState('');
@@ -16,6 +18,7 @@ export default function App() {
   // State for views
   const [viewMode, setViewMode] = useState<ViewMode>('system');
   const [customViews, setCustomViews] = useState<CustomView[]>([]);
+  const [hasHydratedViews, setHasHydratedViews] = useState(false);
   const [isForgeOpen, setIsForgeOpen] = useState(false);
   
   // Phase 4: Smart Mode Detection State
@@ -49,6 +52,33 @@ export default function App() {
       return () => clearTimeout(timer);
     }
   }, [parsedData?.contentMode, detectedMode]);
+
+  // Hydrate saved forged views from localStorage
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(CUSTOM_VIEWS_STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          setCustomViews(parsed);
+        }
+      }
+    } catch (error) {
+      console.error('Failed to restore forged views', error);
+    } finally {
+      setHasHydratedViews(true);
+    }
+  }, []);
+
+  // Persist forged views to localStorage
+  useEffect(() => {
+    if (!hasHydratedViews) return;
+    try {
+      localStorage.setItem(CUSTOM_VIEWS_STORAGE_KEY, JSON.stringify(customViews));
+    } catch (error) {
+      console.error('Failed to persist forged views', error);
+    }
+  }, [customViews, hasHydratedViews]);
   
   const startStream = useCallback(async () => {
     if (!userPrompt.trim()) return;
@@ -150,7 +180,12 @@ export default function App() {
           `} ] }
         ],
         config: {
+          thinkingConfig: {
+            thinkingLevel: "HIGH",
+          },
           responseMimeType: "application/json",
+          maxOutputTokens: 65536,
+          temperature: 0.7
         }
       });
 
@@ -178,6 +213,13 @@ export default function App() {
   const handleCustomViewCreated = (newView: CustomView) => {
     setCustomViews(prev => [...prev, newView]);
     setViewMode(newView.id);
+  };
+
+  const handleDeleteCustomView = (id: string) => {
+    setCustomViews(prev => prev.filter(view => view.id !== id));
+    if (viewMode === id) {
+      setViewMode('system');
+    }
   };
 
   const handleDownloadView = (view: CustomView) => {
@@ -312,6 +354,11 @@ export default function App() {
              <div className="flex items-center gap-2 bg-gray-900 p-0.5 rounded-lg border border-gray-800 flex-shrink-0 ml-4">
                 <ViewButton id="system" label="SYSTEM" icon="⊞" activeId={viewMode} onClick={setViewMode} />
                 
+                <div className="hidden sm:flex items-center gap-1 px-2 py-1 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-100 text-[9px] font-bold tracking-wider uppercase shadow-[0_0_0_1px_rgba(16,185,129,0.25)]">
+                  <span className="text-sm leading-none">💾</span>
+                  <span>Saved {customViews.length}</span>
+                </div>
+
                 {/* Separator for Custom Views */}
                 {customViews?.length > 0 && <div className="w-px h-4 bg-gray-800 mx-1"></div>}
                 
@@ -322,7 +369,9 @@ export default function App() {
                     label={view.name.toUpperCase().substring(0, 6)} 
                     icon={view.icon} 
                     activeId={viewMode} 
-                    onClick={setViewMode} 
+                    onClick={setViewMode}
+                    isDeletable
+                    onDelete={() => handleDeleteCustomView(view.id)}
                   />
                 ))}
                 
@@ -366,23 +415,36 @@ interface ViewButtonProps {
   icon: string;
   activeId: string;
   onClick: (id: any) => void;
+  isDeletable?: boolean;
+  onDelete?: () => void;
 }
 
-const ViewButton: React.FC<ViewButtonProps> = ({ id, label, icon, activeId, onClick }) => {
+const ViewButton: React.FC<ViewButtonProps> = ({ id, label, icon, activeId, onClick, isDeletable, onDelete }) => {
   const isActive = activeId === id;
   return (
-    <button
-      onClick={() => onClick(id)}
-      className={`
-        px-2 sm:px-3 py-1.5 rounded flex items-center gap-2 transition-all
-        ${isActive
-          ? 'bg-gray-800 text-white shadow-lg border border-gray-700' 
-          : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800'}
-      `}
-      title={label}
-    >
-      <span className="text-lg leading-none">{icon}</span>
-      <span className="font-bold tracking-wider hidden sm:inline text-[9px]">{label}</span>
-    </button>
+    <div className="relative group flex-shrink-0">
+      {isDeletable && onDelete && (
+        <button
+          onClick={(e) => { e.stopPropagation(); e.preventDefault(); onDelete(); }}
+          className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-red-600 text-white text-[10px] leading-none flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all shadow-lg shadow-red-500/30 border border-red-300/60"
+          title="删除此自定义 UI"
+        >
+          ×
+        </button>
+      )}
+      <button
+        onClick={() => onClick(id)}
+        className={`
+          px-2 sm:px-3 py-1.5 rounded flex items-center gap-2 transition-all border
+          ${isActive
+            ? 'bg-gray-800 text-white shadow-lg border-gray-700' 
+            : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800 border-transparent'}
+        `}
+        title={label}
+      >
+        <span className="text-lg leading-none">{icon}</span>
+        <span className="font-bold tracking-wider hidden sm:inline text-[9px]">{label}</span>
+      </button>
+    </div>
   );
 }
